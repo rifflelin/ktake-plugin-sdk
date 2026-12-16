@@ -1,0 +1,15 @@
+{
+  "name": "ktake-plugin-sdk",
+  "version": "1.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-source cross-platform Plugin SDK for KTake (macOS / Windows / iOS / Android)",
+  "scripts": {
+    "dev": "node tools/dev-server.mjs starter-template",
+    "validate": "node tools/pack.mjs starter-template --validate-only",
+    "pack": "node tools/pack.mjs starter-template"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

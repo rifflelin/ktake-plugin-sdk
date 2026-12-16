@@ -1,0 +1,17 @@
+{
+  "schema": "ktake-plugin-package/v1",
+  "id": "ktake-starter-plugin",
+  "name": "示例四端通用插件",
+  "version": "1.0.0",
+  "description": "KTake Plugin SDK v1.4 最小示范插件：演示 httpRequest、storage、importTrack、initialQuery 与移动端自适应布局",
+  "sources": [
+    {
+      "name": "示例四端通用插件",
+      "kind": "js_web",
+      "entry": "web/index.html",
+      "enabled": true,
+      "domains": []
+    }
+  ],
+  "resolvers": []
+}

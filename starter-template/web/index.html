@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KTake 示例插件</title>
+  <style>
+    :root {
+      --bg: #110d19;
+      --card: #1b1526;
+      --input: #140f1e;
+      --line: rgba(255, 255, 255, 0.10);
+      --text: #f5effa;
+      --muted: #a69ab7;
+      --accent: #ffa6c2;
+      --accent-strong: #ff7ea9;
+      --ok: #57de9e;
+      --err: #ff6b81;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(255, 166, 194, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(255, 166, 194, 0.30);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .field {
+      flex: 1 1 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    input, textarea {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--input);
+      color: var(--text);
+      font: inherit;
+      outline: none;
+    }
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    button {
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font: 600 13px/1 inherit;
+      cursor: pointer;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #1a0d1d;
+      border-color: transparent;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status {
+      font-size: 12.5px;
+      color: var(--muted);
+      min-height: 20px;
+    }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line);
+    }
+    .item img {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #241b33;
+      flex: none;
+    }
+    .item-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .item-title {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>示例四端通用插件</h1>
+      <span id="hostBadge" class="pill">检测宿主中…</span>
+    </header>
+
+    <!-- 1. 演示 httpRequest：调用自定义 JSON API 或在线搜索 -->
+    <section class="card">
+      <h2>1. 搜索 / 请求示例（ktakeHost.httpRequest）</h2>
+      <div class="row">
+        <div class="field">
+          <label for="queryInput">关键词或链接（自动接收 initialQuery）</label>
+          <input id="queryInput" type="text" placeholder="输入关键词，或粘贴媒体直链…">
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button id="searchBtn" class="primary" type="button">搜索试听源</button>
+        </div>
+      </div>
+      <p class="hint">此示范使用免 Key 的公开 iTunes Search API 演示 <code>httpRequest</code>（无 CORS 限制）与 <code>importTrack</code>（带封面导入）。实际开发时可替换为你的自有媒体服务或解析逻辑。</p>
+      <div id="searchStatus" class="status"></div>
+      <div id="results" class="list"></div>
+    </section>
+
+    <!-- 2. 演示 importTrack：直链导入音频 / MV / 封面 / 歌词 -->
+    <section class="card">
+      <h2>2. 自定义直链导入（ktakeHost.importTrack）</h2>
+      <div class="row">
+        <div class="field">
+          <label for="titleInput">歌名</label>
+          <input id="titleInput" type="text" placeholder="歌曲名称">
+        </div>
+        <div class="field">
+          <label for="artistInput">歌手</label>
+          <input id="artistInput" type="text" placeholder="歌手名（可选）">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="audioInput">音频直链 audioUrl（与 videoUrl 至少填一个）</label>
+          <input id="audioInput" type="url" placeholder="https://example.com/song.m4a">
+        </div>
+        <div class="field">
+          <label for="videoInput">MV 直链 videoUrl（可选）</label>
+          <input id="videoInput" type="url" placeholder="https://example.com/mv.mp4">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="coverInput">封面直链 coverUrl（可选）</label>
+          <input id="coverInput" type="url" placeholder="https://example.com/cover.jpg">
+        </div>
+        <div class="field">
+          <label for="refererInput">防盗链 Referer（可选）</label>
+          <input id="refererInput" type="url" placeholder="https://example.com/">
+        </div>
+      </div>
+      <div class="field">
+        <label for="lrcInput">内联 LRC 歌词（可选，留空则由 KTake 自动匹配）</label>
+        <textarea id="lrcInput" placeholder="[00:00.00]示例歌词"></textarea>
+      </div>
+      <div class="row">
+        <button id="directImportBtn" class="primary" type="button">导入到 KTake 曲库</button>
+      </div>
+      <div id="directStatus" class="status"></div>
+    </section>
+
+    <!-- 3. 演示 storage：插件隔离持久化配置 -->
+    <section class="card">
+      <h2>3. 插件配置持久化（ktakeHost.storage）</h2>
+      <div class="row">
+        <div class="field">
+          <label for="tokenInput">自定义 API Token / Cookie（隔离存储于本插件）</label>
+          <input id="tokenInput" type="text" placeholder="输入任意测试配置值…">
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:8px;">
+          <button id="saveTokenBtn" type="button">保存</button>
+          <button id="clearTokenBtn" type="button">清空</button>
+        </div>
+      </div>
+      <div id="storageStatus" class="status"></div>
+    </section>
+  </div>
+
+  <script>
+    const host = window.ktakeHost || window.ktakePlugin || null;
+    const $ = id => document.getElementById(id);
+
+    function setStatus(id, text, kind = '') {
+      const el = $(id);
+      el.textContent = text;
+      el.className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    async function init() {
+      if (!host) {
+        $('hostBadge').textContent = '未检测到 KTake 宿主';
+        setStatus('searchStatus', '请在 KTake 中打开本插件，或运行 node tools/dev-server.mjs 在浏览器中模拟调试。', 'err');
+        return;
+      }
+      $('hostBadge').textContent = `ktakeHost v${host.version || '?'} · ${host.platform || 'unknown'}`;
+
+      // 恢复已保存的插件配置
+      try {
+        const savedToken = await host.storage.get('custom_token');
+        if (savedToken) {
+          $('tokenInput').value = savedToken;
+          setStatus('storageStatus', `已从插件存储加载配置（长度 ${savedToken.length}）`, 'ok');
+        }
+      } catch (err) {
+        setStatus('storageStatus', `读取存储失败：${err.message}`, 'err');
+      }
+
+      // 自动承接宿主传入的搜索词或剪贴板匹配链接
+      if (host.initialQuery) {
+        $('queryInput').value = host.initialQuery;
+        if (/^https?:\/\//i.test(host.initialQuery)) {
+          $('audioInput').value = host.initialQuery;
+        } else {
+          void runSearch();
+        }
+      }
+    }
+
+    async function runSearch() {
+      if (!host) return;
+      const q = $('queryInput').value.trim();
+      if (!q) {
+        setStatus('searchStatus', '请先输入关键词。', 'err');
+        return;
+      }
+      $('searchBtn').disabled = true;
+      setStatus('searchStatus', '正在通过 ktakeHost.httpRequest 请求…');
+      $('results').innerHTML = '';
+
+      try {
+        const url = `https://itunes.apple.com/search?media=music&limit=8&term=${encodeURIComponent(q)}`;
+        const res = await host.httpRequest({ url, method: 'GET', timeoutMs: 12000 });
+        if (!res.ok) {
+          throw new Error(res.error || `HTTP ${res.status}`);
+        }
+        const data = JSON.parse(res.text || '{}');
+        const items = Array.isArray(data.results) ? data.results.filter(x => x.previewUrl) : [];
+        if (!items.length) {
+          setStatus('searchStatus', '未找到可导入条目，请换个关键词试试。');
+          return;
+        }
+        setStatus('searchStatus', `找到 ${items.length} 条结果，点击即可调用 importTrack 导入。`, 'ok');
+
+        for (const item of items) {
+          const row = document.createElement('div');
+          row.className = 'item';
+
+          const img = document.createElement('img');
+          img.alt = '';
+          const coverUrl = (item.artworkUrl100 || '').replace('100x100bb', '600x600bb');
+          if (coverUrl) img.src = coverUrl;
+
+          const meta = document.createElement('div');
+          meta.className = 'item-meta';
+          const titleEl = document.createElement('div');
+          titleEl.className = 'item-title';
+          titleEl.textContent = item.trackName || '未命名';
+          const subEl = document.createElement('div');
+          subEl.className = 'item-sub';
+          subEl.textContent = [item.artistName, item.collectionName].filter(Boolean).join(' · ');
+          meta.append(titleEl, subEl);
+
+          const btn = document.createElement('button');
+          btn.className = 'primary';
+          btn.type = 'button';
+          btn.textContent = '导入';
+          btn.onclick = async () => {
+            btn.disabled = true;
+            btn.textContent = '导入中…';
+            try {
+              const imported = await host.importTrack({
+                title: item.trackName || '未命名',
+                artist: item.artistName || '',
+                album: item.collectionName || '',
+                audioUrl: item.previewUrl,
+                coverUrl: coverUrl || undefined,
+                format: 'm4a'
+              });
+              if (imported.ok) {
+                btn.textContent = '已导入';
+                host.toast(`已导入：${imported.title || item.trackName}`);
+              } else {
+                btn.disabled = false;
+                btn.textContent = '重试';
+                setStatus('searchStatus', `导入失败：${imported.error || '未知错误'}`, 'err');
+              }
+            } catch (err) {
+              btn.disabled = false;
+              btn.textContent = '重试';
+              setStatus('searchStatus', `导入异常：${err.message}`, 'err');
+            }
+          };
+
+          row.append(img, meta, btn);
+          $('results').append(row);
+        }
+      } catch (err) {
+        setStatus('searchStatus', `请求失败：${err.message}`, 'err');
+      } finally {
+        $('searchBtn').disabled = false;
+      }
+    }
+
+    $('searchBtn').onclick = () => void runSearch();
+    $('queryInput').addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') void runSearch();
+    });
+
+    $('directImportBtn').onclick = async () => {
+      if (!host) return;
+      const audioUrl = $('audioInput').value.trim();
+      const videoUrl = $('videoInput').value.trim();
+      if (!audioUrl && !videoUrl) {
+        setStatus('directStatus', '请至少填写 audioUrl 或 videoUrl。', 'err');
+        return;
+      }
+      const referer = $('refererInput').value.trim();
+      const payload = {
+        title: $('titleInput').value.trim() || '自定义导入曲目',
+        artist: $('artistInput').value.trim() || undefined,
+        audioUrl: audioUrl || undefined,
+        videoUrl: videoUrl || undefined,
+        coverUrl: $('coverInput').value.trim() || undefined,
+        headers: referer ? { Referer: referer } : undefined,
+        lrc: $('lrcInput').value.trim() || undefined
+      };
+      $('directImportBtn').disabled = true;
+      setStatus('directStatus', '正在交给 KTake 下载并入库…');
+      try {
+        const res = await host.importTrack(payload);
+        if (res.ok) {
+          setStatus('directStatus', `导入成功：${res.title || payload.title}（封面：${res.hasCover ? '有' : '无'}，歌词：${res.hasLyrics ? '有' : '无'}）`, 'ok');
+          host.toast(`已加入曲库：${res.title || payload.title}`);
+        } else {
+          setStatus('directStatus', `导入失败：${res.error || '未知错误'}`, 'err');
+        }
+      } catch (err) {
+        setStatus('directStatus', `导入异常：${err.message}`, 'err');
+      } finally {
+        $('directImportBtn').disabled = false;
+      }
+    };
+
+    $('saveTokenBtn').onclick = async () => {
+      if (!host) return;
+      const v = $('tokenInput').value;
+      const ok = await host.storage.set('custom_token', v);
+      setStatus('storageStatus', ok ? '已保存到插件独立存储。' : '保存失败。', ok ? 'ok' : 'err');
+      if (ok) host.toast('配置已保存');
+    };
+
+    $('clearTokenBtn').onclick = async () => {
+      if (!host) return;
+      await host.storage.remove('custom_token');
+      $('tokenInput').value = '';
+      setStatus('storageStatus', '已清空插件存储。', 'ok');
+    };
+
+    void init();
+  </script>
+</body>
+</html>
