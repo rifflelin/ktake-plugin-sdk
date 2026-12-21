@@ -353,6 +353,12 @@ async function main() {
           const buf = Buffer.from(arrBuf);
           const respHeaders = {};
           upstream.headers.forEach((v, k) => { respHeaders[k.toLowerCase()] = v; });
+          if (typeof upstream.headers.getSetCookie === 'function') {
+            const setCookies = upstream.headers.getSetCookie();
+            if (setCookies && setCookies.length) {
+              respHeaders['set-cookie'] = setCookies.join(', ');
+            }
+          }
           const out = {
             ok: upstream.status >= 200 && upstream.status < 300,
             status: upstream.status,
